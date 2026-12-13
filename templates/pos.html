@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ t.nav.pos }} — {{ t.pos.title }}{% endblock %}
+
+{% block content %}
+<div class="h-[calc(100vh-6.5rem)] flex flex-col lg:flex-row gap-4 max-w-7xl mx-auto overflow-hidden select-none">
+    
+    <!-- LEFT PANEL: Product Search & Product Catalog Grid -->
+    <div class="flex-1 flex flex-col bg-pure-white rounded-2xl border border-soft-border shadow-xs overflow-hidden">
+        
+        <!-- Search & Barcode Scan Input -->
+        <div class="p-3.5 border-b border-soft-border bg-warm-ivory/50">
+            <!-- Search & Barcode / Product # Scan Input -->
+            <div class="relative">
+                <input 
+                    type="text" 
+                    id="pos-search-input" 
+                    placeholder="{{ t.pos.search_placeholder }}"
+                    oninput="searchProducts(this.value)"
+                    onkeydown="handleSearchKeydown(event)"
+                    autocomplete="off"
+                    class="w-full pl-10 pr-16 py-2.5 rounded-xl border border-soft-border bg-pure-white text-forest-slate text-sm font-semibold focus:outline-none focus:border-deep-emerald focus:ring-2 focus:ring-deep-emerald/20 shadow-2xs placeholder:text-muted-grey/70"
+                />
+                <div class="absolute left-3.5 top-3 text-deep-emerald">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                </div>
+                <div class="absolute right-3 top-2.5">
+                    <span class="px-2 py-0.5 rounded-md bg-warm-ivory text-forest-slate text-[10px] font-black border border-soft-border shadow-2xs">F2</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product Grid Catalog -->
+        <div class="flex-1 overflow-y-auto p-3.5 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 content-start">
+            {% for prod in products %}
+            {% set display_name = prod.name_ne if lang == 'ne' else prod.name %}
+            {% set sub_name = prod.name if lang == 'ne' else prod.name_ne %}
+            {% set unit_label = format_unit(prod.unit) %}
+            <div 
+                onclick="addToCart({ id: {{ prod.id }}, name: '{{ display_name|replace('\'', '\\\'') }}', barcode: '{{ prod.barcode or prod.product_number }}', price: {{ prod.selling_price }}, cost_price: {{ prod.cost_price }}, unit: '{{ unit_label }}' })"
+                data-name="{{ prod.name }} {{ prod.name_ne }} {{ prod.product_number }}"
+                data-product-number="{{ prod.product_number }}"
+                data-barcode="{{ prod.barcode or '' }}"
+                class="product-item-card p-3.5 rounded-2xl bg-pure-white hover:bg-soft-mint/30 border border-soft-border hover:border-deep-emerald transition-all shadow-2xs hover:shadow-sm cursor-pointer flex flex-col justify-between group"
+            >
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="px-1.5 py-0.5 rounded bg-soft-mint/80 text-deep-emerald text-[10px] font-black font-mono">{{ prod.product_number }}</span>
+                        {% if prod.stock_quantity <= prod.min_stock_alert %}
+                        <span class="px-2 py-0.5 rounded-md text-[9px] font-black bg-red-100 text-red-700">
+                            {{ t.status.low_stock }}
+                        </span>
+                        {% else %}
+                        <span class="text-[10px] font-bold text-muted-grey">
+                            {{ prod.stock_quantity }} {{ unit_label }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <h4 class="text-xs font-black text-forest-slate group-hover:text-deep-emerald line-clamp-2 leading-tight">
+                        {{ display_name }}
+                    </h4>
+                    {% if sub_name != display_name %}
+                    <p class="text-[10px] text-muted-grey truncate mt-0.5">{{ sub_name }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="mt-3 pt-2.5 border-t border-soft-border/70 flex items-center justify-between">
+                    <span class="text-xs font-black text-deep-emerald">{{ t.currency }} {{ "%.2f"|format(prod.selling_price) }}</span>
+                    <span class="w-6 h-6 rounded-lg bg-warm-ivory group-hover:bg-deep-emerald group-hover:text-pure-white text-forest-slate flex items-center justify-center text-xs font-black transition-all shadow-2xs">+</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+    </div>
+
+    <!-- RIGHT PANEL: Live Cart, Discount, Tender Selection & Checkout -->
+    <div class="w-full lg:w-96 flex flex-col bg-pure-white rounded-2xl border border-soft-border shadow-xs overflow-hidden">
+        
+        <!-- Cart Header -->
+        <div class="p-3.5 border-b border-soft-border bg-warm-ivory/60 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="font-black text-sm text-forest-slate">{{ t.pos.cart }}</span>
+                <span id="cart-item-count" class="px-2 py-0.5 rounded-full bg-deep-emerald text-pure-white text-[10px] font-black shadow-2xs">0</span>
+            </div>
+            <button onclick="clearCart()" class="text-xs font-bold text-red-600 hover:text-red-700 cursor-pointer">
+                {{ t.pos.clear_cart }}
+            </button>
+        </div>
+
+        <!-- Cart Items Scrollable List -->
+        <div class="flex-1 overflow-y-auto p-3 space-y-2">
+            <div id="cart-items-container" class="space-y-2"></div>
+            
+            <div id="cart-empty-state" class="py-16 text-center text-muted-grey">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-warm-ivory text-muted-grey flex items-center justify-center mb-2.5 text-2xl shadow-2xs">
+                    🛒
+                </div>
+                <p class="text-xs font-bold text-forest-slate max-w-[220px] mx-auto leading-relaxed">
+                    {{ t.pos.empty_cart }}
+                </p>
+            </div>
+        </div>
+
+        <!-- Totals & Payment Checkout Footer -->
+        <div class="p-4 border-t border-soft-border bg-warm-ivory/50 space-y-3">
+            
+            <!-- Subtotal & Discount -->
+            <div class="space-y-1.5 text-xs">
+                <div class="flex justify-between text-muted-grey font-semibold">
+                    <span>{{ t.pos.subtotal }}</span>
+                    <span id="cart-subtotal" class="font-bold text-forest-slate">{{ t.currency }} 0.00</span>
+                </div>
+                <div class="flex items-center justify-between text-muted-grey">
+                    <span class="font-semibold">{{ t.pos.discount }}</span>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold">{{ t.currency }}</span>
+                        <input 
+                            type="number" 
+                            id="pos-discount" 
+                            value="0" 
+                            min="0" 
+                            oninput="renderCart()" 
+                            class="w-20 text-right px-2 py-1 rounded-lg border border-soft-border bg-pure-white text-xs font-bold focus:outline-none focus:border-deep-emerald" 
+                        />
+                    </div>
+                </div>
+                <div class="flex justify-between text-sm font-black text-forest-slate pt-2 border-t border-soft-border">
+                    <span>{{ t.pos.grand_total }}</span>
+                    <span id="cart-grand-total" class="text-lg text-deep-emerald font-black">{{ t.currency }} 0.00</span>
+                </div>
+            </div>
+
+            <!-- Payment Method Buttons -->
+            <div class="grid grid-cols-3 gap-2 pt-1">
+                <button 
+                    type="button" 
+                    id="btn-pay-cash" 
+                    onclick="selectPaymentMethod('cash')" 
+                    class="py-2.5 px-1.5 rounded-xl bg-emerald-600 text-pure-white text-xs font-black text-center cursor-pointer transition-all ring-2 ring-offset-2 ring-deep-emerald shadow-md"
+                >
+                    💵 {{ t.pos.pay_cash }}
+                </button>
+                <button 
+                    type="button" 
+                    id="btn-pay-fonepay" 
+                    onclick="selectPaymentMethod('fonepay')" 
+                    class="py-2.5 px-1.5 rounded-xl bg-purple-600 text-pure-white text-xs font-black text-center cursor-pointer transition-all hover:opacity-90 shadow-2xs"
+                >
+                    📱 {{ t.pos.pay_fonepay }}
+                </button>
+                <button 
+                    type="button" 
+                    id="btn-pay-udharo" 
+                    onclick="selectPaymentMethod('udharo')" 
+                    class="py-2.5 px-1.5 rounded-xl bg-amber-600 text-pure-white text-xs font-black text-center cursor-pointer transition-all hover:opacity-90 shadow-2xs"
+                >
+                    📒 {{ t.pos.pay_udharo }}
+                </button>
+            </div>
+
+            <!-- Cash Tender Section (Preset Notes & Change Due) -->
+            <div id="cash-tender-section" class="p-3 rounded-xl bg-pure-white border border-soft-border space-y-2 shadow-2xs">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-muted-grey font-bold">{{ t.pos.tender_amount }}</span>
+                    <input 
+                        type="number" 
+                        id="cash-received-input" 
+                        placeholder="0.00" 
+                        oninput="updateChangeDue()" 
+                        class="w-28 text-right px-2.5 py-1.5 rounded-lg border border-soft-border text-xs font-black text-forest-slate focus:outline-none focus:border-deep-emerald" 
+                    />
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="flex gap-1.5">
+                        <button onclick="setCashPreset(100)" class="px-2 py-0.5 rounded-md bg-warm-ivory text-xs font-bold border border-soft-border hover:bg-soft-mint cursor-pointer shadow-2xs">१००</button>
+                        <button onclick="setCashPreset(500)" class="px-2 py-0.5 rounded-md bg-warm-ivory text-xs font-bold border border-soft-border hover:bg-soft-mint cursor-pointer shadow-2xs">५००</button>
+                        <button onclick="setCashPreset(1000)" class="px-2 py-0.5 rounded-md bg-warm-ivory text-xs font-bold border border-soft-border hover:bg-soft-mint cursor-pointer shadow-2xs">१०००</button>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] text-muted-grey font-bold">{{ t.pos.change_due }} </span>
+                        <span id="cash-change-due" class="text-xs font-black text-deep-emerald">{{ t.currency }} 0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Udharo Customer Selection (Hidden by default) -->
+            <div id="udharo-customer-section" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+                <label class="block text-xs font-black text-amber-950">{{ t.pos.customer }}:</label>
+                <select id="customer-select" class="w-full p-2.5 rounded-xl border border-amber-300 bg-pure-white text-xs font-semibold text-forest-slate focus:outline-none">
+                    <option value="">-- {{ t.pos.customer }} --</option>
+                    {% for cust in customers %}
+                    <option value="{{ cust.id }}">{{ cust.name }} ({{ t.status.pending }}: {{ t.currency }} {{ "%.2f"|format(cust.current_balance) }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Big Checkout Button -->
+            <button 
+                onclick="processCheckout()" 
+                class="w-full py-3.5 rounded-xl bg-deep-emerald hover:bg-deep-emerald-hover text-pure-white text-sm font-black transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+            >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                <span>{{ t.pos.complete_sale }}</span>
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- THERMAL RECEIPT PRINT MODAL -->
+<div id="receipt-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-forest-slate/70 backdrop-blur-xs hidden">
+    <div class="relative bg-pure-white rounded-2xl shadow-2xl max-w-sm w-full p-5 flex flex-col max-h-[90vh]">
+        <div class="flex items-center justify-between pb-3 border-b border-soft-border">
+            <h3 class="font-black text-sm text-forest-slate">{{ t.pos.print_receipt }}</h3>
+            <button onclick="closeReceiptModal()" class="p-1 rounded-lg text-muted-grey hover:bg-warm-ivory cursor-pointer">✕</button>
+        </div>
+        
+        <div id="receipt-content" class="flex-1 overflow-y-auto py-3"></div>
+
+        <div class="pt-3 border-t border-soft-border flex items-center gap-2">
+            <button onclick="printReceipt()" class="flex-1 py-2.5 rounded-xl bg-deep-emerald hover:bg-deep-emerald-hover text-pure-white text-xs font-black transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                <span>{{ t.pos.print_button }}</span>
+            </button>
+            <button onclick="closeReceiptModal()" class="px-4 py-2.5 rounded-xl bg-warm-ivory hover:bg-soft-mint text-forest-slate text-xs font-bold border border-soft-border cursor-pointer">
+                {{ t.pos.close }}
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const CURRENCY_SYM = '{{ t.currency }}';
+    const LABEL_REMOVE = '{{ t.pos.remove }}';
+    const SHOP_NAME = '{{ shop.name if lang == "ne" else shop.name_en }}';
+    const SHOP_PAN = '{{ shop.pan_vat }}';
+    const SHOP_PHONE = '{{ shop.phone }}';
+    const SHOP_ADDRESS = '{{ shop.address }}';
+    const SHOP_FOOTER = '{{ shop.receipt_footer }}';
+</script>
+<script src="/static/js/pos.js"></script>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ t.nav.storage }} — {{ t.storage.title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-4xl mx-auto">
+
+    <!-- Data Ownership & Local Storage Card -->
+    <div class="p-6 rounded-2xl bg-pure-white border border-soft-border shadow-xs space-y-4">
+        <div class="flex items-center gap-3">
+            <span class="w-11 h-11 rounded-2xl bg-soft-mint text-deep-emerald flex items-center justify-center font-bold text-xl shadow-2xs">🛡️</span>
+            <div>
+                <h3 class="text-base font-black text-forest-slate">{{ t.storage.card_title }}</h3>
+                <p class="text-xs text-muted-grey mt-0.5">{{ t.storage.card_desc }}</p>
+            </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-warm-ivory border border-soft-border space-y-2.5 text-xs">
+            <div class="flex items-center justify-between">
+                <span class="font-bold text-forest-slate">{{ t.storage.db_file }}</span>
+                <span class="font-mono text-muted-grey font-bold">pasal_sathi.db (SQLite3)</span>
+            </div>
+            <div class="flex items-center justify-between">
+                <span class="font-bold text-forest-slate">{{ t.storage.offline_mode }}</span>
+                <span class="text-emerald-700 font-black">{{ t.storage.offline_status }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+                <span class="font-bold text-forest-slate">{{ t.storage.db_size }}</span>
+                <span class="text-forest-slate font-black">{{ db_size }}</span>
+            </div>
+        </div>
+
+        <!-- 1-Click Database Backup Download -->
+        <div class="pt-2">
+            <a href="/api/storage/backup/download" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-deep-emerald hover:bg-deep-emerald-hover text-pure-white text-xs font-black transition-all shadow-xs cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                <span>{{ t.storage.download_btn }}</span>
+            </a>
+            <p class="text-[11px] text-muted-grey mt-2">
+                {{ t.storage.download_note }}
+            </p>
+        </div>
+    </div>
+
+    <!-- Clear Demo Data Card -->
+    {% if is_demo %}
+    <div class="p-6 rounded-2xl bg-amber-50 border border-amber-200 shadow-xs space-y-4">
+        <div class="flex items-center gap-3">
+            <span class="w-11 h-11 rounded-2xl bg-amber-200 text-amber-900 flex items-center justify-center font-bold text-xl shadow-2xs">🗑️</span>
+            <div>
+                <h4 class="text-base font-black text-amber-950">{{ t.storage.demo_title }}</h4>
+                <p class="text-xs text-amber-800 mt-0.5">
+                    {{ t.storage.demo_desc }}
+                </p>
+            </div>
+        </div>
+
+        <p class="text-xs text-amber-900 leading-relaxed font-medium">
+            {{ t.storage.demo_instructions }}
+        </p>
+
+        <button onclick="clearDemoData()" class="px-5 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-pure-white text-xs font-black transition-all shadow-xs cursor-pointer flex items-center gap-2">
+            <span>🗑️</span>
+            <span>{{ t.storage.clear_btn }}</span>
+        </button>
+    </div>
+    {% else %}
+    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900 flex items-center gap-2.5">
+        <span>✅</span>
+        <span>{{ t.storage.demo_cleared }}</span>
+    </div>
+    {% endif %}
+
+    <!-- Reset All Data Card -->
+    <div class="p-6 rounded-2xl bg-red-50 border border-red-200 shadow-xs space-y-3">
+        <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-xl bg-red-100 text-red-700 flex items-center justify-center font-bold text-lg">⚠️</span>
+            <div>
+                <h4 class="text-sm font-black text-red-950">{{ t.storage.reset_title }}</h4>
+                <p class="text-xs text-red-800 mt-0.5">{{ t.storage.reset_desc }}</p>
+            </div>
+        </div>
+        <button onclick="resetAllData()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-pure-white text-xs font-black transition-all shadow-xs cursor-pointer">
+            {{ t.storage.reset_btn }}
+        </button>
+    </div>
+
+</div>
+
+<script>
+    async function resetAllData() {
+        const msg = '{{ "के तपाईं सबै कारोबार, सामान, ग्राहक र खर्चहरू मेटाएर शून्यबाट सुरु गर्न निश्चित हुनुहुन्छ?" if lang == "ne" else "Are you sure you want to delete ALL sales, products, customers, and expenses to start fresh?" }}';
+        if (!confirm(msg)) return;
+
+        const res = await fetch('/api/storage/reset', { method: 'POST' });
+        if (res.ok) {
+            alert('{{ "सबै डाटा सफलतापूर्वक सफा गरियो।" if lang == "ne" else "All business data cleared successfully." }}');
+            window.location.href = '/app';
+        }
+    }
+</script>
+{% endblock %}

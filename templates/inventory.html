@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ t.nav.inventory }} — {{ t.inventory.title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+
+    <!-- Stock Valuation KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-2xs hover:shadow-xs transition-shadow">
+            <p class="text-xs font-bold text-muted-grey uppercase">{{ t.inventory.total_items }}</p>
+            <h3 class="text-2xl font-black text-forest-slate mt-1.5">{{ products|length }}</h3>
+        </div>
+        <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-2xs hover:shadow-xs transition-shadow">
+            <p class="text-xs font-bold text-muted-grey uppercase">{{ t.inventory.cost_valuation }}</p>
+            <h3 class="text-2xl font-black text-forest-slate mt-1.5">{{ t.currency }} {{ "%.2f"|format(total_cost_value) }}</h3>
+        </div>
+        <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-2xs hover:shadow-xs transition-shadow">
+            <p class="text-xs font-bold text-muted-grey uppercase">{{ t.inventory.sales_valuation }}</p>
+            <h3 class="text-2xl font-black text-deep-emerald mt-1.5">{{ t.currency }} {{ "%.2f"|format(total_sell_value) }}</h3>
+        </div>
+    </div>
+
+    <!-- Inventory Table -->
+    <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-xs overflow-hidden">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-black text-forest-slate">{{ t.inventory.table_title }}</h3>
+            <span class="text-xs text-muted-grey font-medium">{{ t.inventory.table_subtitle }}</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-soft-border text-[11px] font-black text-muted-grey uppercase">
+                        <th class="py-3 px-3">{{ t.products.product_number }}</th>
+                        <th class="py-3 px-3">{{ t.products.name }}</th>
+                        <th class="py-3 px-3">{{ t.products.stock }}</th>
+                        <th class="py-3 px-3">{{ t.inventory.alert_level }}</th>
+                        <th class="py-3 px-3">{{ t.products.status }}</th>
+                        <th class="py-3 px-3 text-right">{{ t.inventory.actions }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-soft-border text-xs">
+                    {% for p in products %}
+                    {% set display_name = p.name_ne if lang == 'ne' else p.name %}
+                    {% set sub_name = p.name if lang == 'ne' else p.name_ne %}
+                    {% set unit_label = format_unit(p.unit) %}
+                    <tr class="hover:bg-warm-ivory/50 transition-colors">
+                        <td class="py-3.5 px-3">
+                            <span class="px-2 py-1 rounded-lg bg-soft-mint text-deep-emerald font-mono text-[11px] font-black">
+                                {{ p.product_number }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-3 font-black text-forest-slate">
+                            {{ display_name }}
+                            {% if sub_name != display_name %}
+                            <span class="block text-[10px] text-muted-grey font-normal mt-0.5">{{ sub_name }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3.5 px-3 font-black text-sm {{ 'text-red-600' if p.stock_quantity <= p.min_stock_alert else 'text-forest-slate' }}">
+                            {{ p.stock_quantity }} {{ unit_label }}
+                        </td>
+                        <td class="py-3.5 px-3 text-muted-grey font-semibold">{{ p.min_stock_alert }} {{ unit_label }}</td>
+                        <td class="py-3.5 px-3">
+                            {% if p.stock_quantity <= p.min_stock_alert %}
+                            <span class="px-2.5 py-0.5 rounded-md bg-red-100 text-red-800 text-[10px] font-black">
+                                {{ t.status.low_stock }}
+                            </span>
+                            {% else %}
+                            <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black">
+                                {{ t.status.in_stock }}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3.5 px-3 text-right">
+                            <button onclick="openAdjustModal({{ p.id }}, '{{ display_name|replace('\'', '\\\'') }}', {{ p.stock_quantity }}, '{{ unit_label }}')" class="px-3 py-1.5 rounded-xl bg-warm-ivory hover:bg-soft-mint text-forest-slate font-black text-xs border border-soft-border cursor-pointer shadow-2xs transition-colors">
+                                {{ t.inventory.adjust_btn }}
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-muted-grey font-semibold">
+                            {{ "कुनै सामान स्टकमा छैन।" if lang == "ne" else "No inventory items available." }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- ADJUST STOCK MODAL -->
+<div id="adjust-stock-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-forest-slate/70 backdrop-blur-xs hidden">
+    <div class="bg-pure-white rounded-2xl shadow-2xl max-w-sm w-full p-5 flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-soft-border">
+            <h3 class="font-black text-sm text-forest-slate">{{ t.inventory.modal_title }}</h3>
+            <button onclick="closeAdjustModal()" class="p-1 rounded-lg text-muted-grey hover:bg-warm-ivory cursor-pointer">✕</button>
+        </div>
+
+        <form action="/api/inventory/adjust" method="POST" class="space-y-3 pt-3 text-xs">
+            <input type="hidden" id="adjust-prod-id" name="product_id" />
+            
+            <div>
+                <p id="adjust-prod-name" class="font-black text-forest-slate text-sm"></p>
+                <p id="adjust-curr-stock" class="text-muted-grey font-bold mt-0.5"></p>
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.inventory.new_qty }}</label>
+                <input type="number" step="any" name="new_quantity" required class="w-full p-2.5 rounded-xl border border-soft-border font-black text-forest-slate focus:outline-none focus:border-deep-emerald" />
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.inventory.reason }}</label>
+                <select name="reason" class="w-full p-2.5 rounded-xl border border-soft-border focus:outline-none focus:border-deep-emerald font-semibold">
+                    <option value="count">{{ t.inventory.reason_count }}</option>
+                    <option value="damage">{{ t.inventory.reason_damage }}</option>
+                    <option value="expired">{{ t.inventory.reason_expired }}</option>
+                    <option value="returned">{{ t.inventory.reason_return }}</option>
+                </select>
+            </div>
+
+            <div class="pt-3 border-t border-soft-border flex items-center justify-end gap-2">
+                <button type="button" onclick="closeAdjustModal()" class="px-4 py-2.5 rounded-xl bg-warm-ivory font-bold cursor-pointer">{{ t.products.cancel }}</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-deep-emerald text-pure-white font-black hover:bg-deep-emerald-hover shadow-xs cursor-pointer">{{ t.inventory.update }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openAdjustModal(id, name, curr, unit) {
+        document.getElementById('adjust-prod-id').value = id;
+        document.getElementById('adjust-prod-name').innerText = name;
+        document.getElementById('adjust-curr-stock').innerText = `{{ t.inventory.curr_stock }} ${curr} ${unit}`;
+        document.getElementById('adjust-stock-modal').classList.remove('hidden');
+    }
+    function closeAdjustModal() {
+        document.getElementById('adjust-stock-modal').classList.add('hidden');
+    }
+</script>
+{% endblock %}

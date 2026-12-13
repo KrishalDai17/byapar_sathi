@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ t.nav.reports }} — {{ t.reports.title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+
+    <!-- Top Action & Export Bar -->
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <h3 class="text-base font-black text-forest-slate">{{ t.reports.summary_title }}</h3>
+        
+        <div class="flex items-center gap-2">
+            <a href="/api/reports/export/sales" class="px-4 py-2.5 rounded-xl bg-pure-white hover:bg-soft-mint text-forest-slate border border-soft-border text-xs font-black transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                <span>{{ t.reports.export_sales }}</span>
+            </a>
+            <a href="/api/reports/export/products" class="px-4 py-2.5 rounded-xl bg-pure-white hover:bg-soft-mint text-forest-slate border border-soft-border text-xs font-black transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer">
+                <span>{{ t.reports.export_stock }}</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Financial Performance Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-2xs hover:shadow-xs transition-shadow">
+            <p class="text-xs font-bold text-muted-grey uppercase">{{ t.reports.revenue }}</p>
+            <h3 class="text-2xl font-black text-forest-slate mt-1.5">{{ t.currency }} {{ "%.2f"|format(total_sales) }}</h3>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-2xs hover:shadow-xs transition-shadow">
+            <p class="text-xs font-bold text-muted-grey uppercase">{{ t.reports.cogs }}</p>
+            <h3 class="text-2xl font-black text-muted-grey mt-1.5">{{ t.currency }} {{ "%.2f"|format(total_cost) }}</h3>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-2xs hover:shadow-xs transition-shadow">
+            <p class="text-xs font-bold text-muted-grey uppercase">{{ t.reports.expenses }}</p>
+            <h3 class="text-2xl font-black text-red-600 mt-1.5">{{ t.currency }} {{ "%.2f"|format(total_expenses) }}</h3>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-2xs hover:shadow-xs transition-shadow">
+            <p class="text-xs font-bold text-muted-grey uppercase">{{ t.reports.net_profit }}</p>
+            <h3 class="text-2xl font-black {{ 'text-deep-emerald' if net_profit >= 0 else 'text-red-600' }} mt-1.5">
+                {{ t.currency }} {{ "%.2f"|format(net_profit) }}
+            </h3>
+        </div>
+    </div>
+
+    <!-- Sales Details Table -->
+    <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-xs overflow-hidden">
+        <h3 class="text-sm sm:text-base font-black text-forest-slate mb-4">{{ t.reports.table_title }}</h3>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-soft-border text-[11px] font-black text-muted-grey uppercase">
+                        <th class="py-3 px-3">{{ t.dashboard.invoice }}</th>
+                        <th class="py-3 px-3">{{ t.dashboard.customer }}</th>
+                        <th class="py-3 px-3">{{ t.reports.subtotal }}</th>
+                        <th class="py-3 px-3">{{ t.reports.discount }}</th>
+                        <th class="py-3 px-3">{{ t.reports.total }}</th>
+                        <th class="py-3 px-3">{{ t.reports.method }}</th>
+                        <th class="py-3 px-3">{{ t.reports.date_time }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-soft-border text-xs">
+                    {% for s in sales %}
+                    <tr class="hover:bg-warm-ivory/50 transition-colors">
+                        <td class="py-3.5 px-3 font-mono font-bold text-forest-slate">{{ s.invoice_number }}</td>
+                        <td class="py-3.5 px-3 font-semibold">{{ s.customer_name }}</td>
+                        <td class="py-3.5 px-3 text-muted-grey font-medium">{{ t.currency }} {{ "%.2f"|format(s.subtotal) }}</td>
+                        <td class="py-3.5 px-3 text-red-600 font-bold">- {{ t.currency }} {{ "%.2f"|format(s.discount) }}</td>
+                        <td class="py-3.5 px-3 font-black text-deep-emerald text-sm">{{ t.currency }} {{ "%.2f"|format(s.total_amount) }}</td>
+                        <td class="py-3.5 px-3 uppercase text-[10px] font-black">
+                            <span class="px-2 py-0.5 rounded bg-warm-ivory border border-soft-border">
+                                {{ s.payment_method }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-3 text-muted-grey font-medium">{{ s.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

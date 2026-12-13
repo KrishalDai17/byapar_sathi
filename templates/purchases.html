@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ t.nav.purchases }} — {{ t.purchases.title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+
+    <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-forest-slate">{{ t.purchases.title }}</h3>
+        <button onclick="openAddPurchaseModal()" class="px-5 py-2.5 rounded-xl bg-deep-emerald hover:bg-deep-emerald-hover text-pure-white text-xs font-black transition-all shadow-xs cursor-pointer">
+            {{ t.purchases.add_new }}
+        </button>
+    </div>
+
+    <!-- Purchases Table -->
+    <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-soft-border text-[11px] font-black text-muted-grey uppercase">
+                        <th class="py-3 px-3">{{ t.purchases.invoice }}</th>
+                        <th class="py-3 px-3">{{ t.purchases.supplier }}</th>
+                        <th class="py-3 px-3">{{ t.purchases.phone }}</th>
+                        <th class="py-3 px-3">{{ t.purchases.amount }}</th>
+                        <th class="py-3 px-3">{{ t.purchases.status }}</th>
+                        <th class="py-3 px-3">{{ t.purchases.date }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-soft-border text-xs">
+                    {% for p in purchases %}
+                    <tr class="hover:bg-warm-ivory/50 transition-colors">
+                        <td class="py-3.5 px-3 font-mono font-bold text-forest-slate">{{ p.invoice_number }}</td>
+                        <td class="py-3.5 px-3 font-black text-forest-slate">{{ p.supplier_name }}</td>
+                        <td class="py-3.5 px-3 font-mono text-muted-grey font-bold">{{ p.supplier_phone or '-' }}</td>
+                        <td class="py-3.5 px-3 font-black text-forest-slate">{{ t.currency }} {{ "%.2f"|format(p.total_amount) }}</td>
+                        <td class="py-3.5 px-3">
+                            {% if p.payment_status == 'paid' %}
+                            <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black">{{ t.purchases.stat_paid }}</span>
+                            {% else %}
+                            <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-black">{{ t.purchases.stat_pending }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3.5 px-3 text-muted-grey font-medium">{{ p.created_at.strftime('%Y-%m-%d') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- ADD PURCHASE MODAL -->
+<div id="add-purchase-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-forest-slate/70 backdrop-blur-xs hidden">
+    <div class="bg-pure-white rounded-2xl shadow-2xl max-w-sm w-full p-5 flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-soft-border">
+            <h3 class="font-black text-sm text-forest-slate">{{ t.purchases.modal_title }}</h3>
+            <button onclick="closeAddPurchaseModal()" class="p-1 rounded-lg text-muted-grey hover:bg-warm-ivory cursor-pointer">✕</button>
+        </div>
+
+        <form action="/api/purchases/add" method="POST" class="space-y-3 pt-3 text-xs">
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.purchases.label_inv }}</label>
+                <input type="text" name="invoice_number" required placeholder="PUR-..." class="w-full p-2.5 rounded-xl border border-soft-border focus:outline-none focus:border-deep-emerald font-mono font-bold" />
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.purchases.label_sup }}</label>
+                <input type="text" name="supplier_name" required placeholder="{{ 'नेपाल खाद्य सप्लायर्स' if lang == 'ne' else 'Wholesale Supplier' }}" class="w-full p-2.5 rounded-xl border border-soft-border focus:outline-none focus:border-deep-emerald font-semibold" />
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.purchases.label_phone }}</label>
+                <input type="text" name="supplier_phone" placeholder="98..." class="w-full p-2.5 rounded-xl border border-soft-border focus:outline-none font-mono" />
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.purchases.label_amt }} ({{ t.currency }})</label>
+                <input type="number" step="any" name="total_amount" required placeholder="0.00" class="w-full p-2.5 rounded-xl border border-soft-border font-black text-forest-slate focus:outline-none focus:border-deep-emerald" />
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.purchases.label_stat }}</label>
+                <select name="payment_status" class="w-full p-2.5 rounded-xl border border-soft-border focus:outline-none font-semibold">
+                    <option value="paid">{{ t.purchases.stat_paid }}</option>
+                    <option value="pending">{{ t.purchases.stat_pending }}</option>
+                </select>
+            </div>
+
+            <div class="pt-3 border-t border-soft-border flex items-center justify-end gap-2">
+                <button type="button" onclick="closeAddPurchaseModal()" class="px-4 py-2.5 rounded-xl bg-warm-ivory font-bold cursor-pointer">{{ t.products.cancel }}</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-deep-emerald text-pure-white font-black hover:bg-deep-emerald-hover shadow-xs cursor-pointer">{{ t.purchases.save_purchase }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openAddPurchaseModal() {
+        document.getElementById('add-purchase-modal').classList.remove('hidden');
+    }
+    function closeAddPurchaseModal() {
+        document.getElementById('add-purchase-modal').classList.add('hidden');
+    }
+</script>
+{% endblock %}

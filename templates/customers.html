@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ t.nav.customers }} — {{ t.customers.title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+
+    <!-- Top Action Bar -->
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="p-4.5 rounded-2xl bg-amber-50 border border-amber-200 flex-1 max-w-md shadow-2xs">
+            <p class="text-xs font-bold text-amber-800">{{ t.customers.total_market_credit }}</p>
+            <h3 class="text-2xl font-black text-amber-950 mt-1">{{ t.currency }} {{ "%.2f"|format(total_udharo) }}</h3>
+        </div>
+
+        <button onclick="openAddCustomerModal()" class="px-5 py-3 rounded-xl bg-deep-emerald hover:bg-deep-emerald-hover text-pure-white text-xs font-black transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>{{ t.customers.add_new }}</span>
+        </button>
+    </div>
+
+    <!-- Customers Table -->
+    <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-soft-border text-[11px] font-black text-muted-grey uppercase">
+                        <th class="py-3 px-3">{{ t.customers.name }}</th>
+                        <th class="py-3 px-3">{{ t.customers.phone }}</th>
+                        <th class="py-3 px-3">{{ t.customers.address }}</th>
+                        <th class="py-3 px-3">{{ t.customers.credit_limit }}</th>
+                        <th class="py-3 px-3">{{ t.customers.balance }}</th>
+                        <th class="py-3 px-3 text-right">{{ t.customers.actions }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-soft-border text-xs">
+                    {% for c in customers %}
+                    <tr class="hover:bg-warm-ivory/50 transition-colors">
+                        <td class="py-3.5 px-3 font-black text-forest-slate">{{ c.name }}</td>
+                        <td class="py-3.5 px-3 font-mono text-muted-grey font-bold">{{ c.phone }}</td>
+                        <td class="py-3.5 px-3 text-muted-grey">{{ c.address or '-' }}</td>
+                        <td class="py-3.5 px-3 text-muted-grey font-semibold">{{ t.currency }} {{ "%.2f"|format(c.credit_limit) }}</td>
+                        <td class="py-3.5 px-3 font-black text-sm {{ 'text-red-600' if c.current_balance > 0 else 'text-emerald-600' }}">
+                            {{ t.currency }} {{ "%.2f"|format(c.current_balance) }}
+                        </td>
+                        <td class="py-3.5 px-3 text-right">
+                            {% if c.current_balance > 0 %}
+                            <button onclick="openPaymentModal({{ c.id }}, '{{ c.name|replace('\'', '\\\'') }}', {{ c.current_balance }})" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-pure-white font-black text-xs shadow-2xs cursor-pointer transition-colors">
+                                {{ t.customers.receive_btn }}
+                            </button>
+                            {% else %}
+                            <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                                {{ t.status.paid }}
+                            </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- ADD CUSTOMER MODAL -->
+<div id="add-customer-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-forest-slate/70 backdrop-blur-xs hidden">
+    <div class="bg-pure-white rounded-2xl shadow-2xl max-w-sm w-full p-5 flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-soft-border">
+            <h3 class="font-black text-sm text-forest-slate">{{ t.customers.modal_add_title }}</h3>
+            <button onclick="closeAddCustomerModal()" class="p-1 rounded-lg text-muted-grey hover:bg-warm-ivory cursor-pointer">✕</button>
+        </div>
+
+        <form action="/api/customers/add" method="POST" class="space-y-3 pt-3 text-xs">
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.customers.label_name }}</label>
+                <input type="text" name="name" required placeholder="{{ 'राम बहादुर थापा' if lang == 'ne' else 'John Doe' }}" class="w-full p-2.5 rounded-xl border border-soft-border focus:outline-none focus:border-deep-emerald font-semibold" />
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.customers.label_phone }}</label>
+                <input type="text" name="phone" required placeholder="98..." class="w-full p-2.5 rounded-xl border border-soft-border focus:outline-none focus:border-deep-emerald font-mono font-bold" />
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.customers.label_address }}</label>
+                <input type="text" name="address" placeholder="{{ 'काठमाडौँ' if lang == 'ne' else 'Address' }}" class="w-full p-2.5 rounded-xl border border-soft-border focus:outline-none focus:border-deep-emerald" />
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.customers.label_limit }} ({{ t.currency }})</label>
+                <input type="number" step="any" name="credit_limit" value="10000" class="w-full p-2.5 rounded-xl border border-soft-border focus:outline-none focus:border-deep-emerald font-bold" />
+            </div>
+
+            <div class="pt-3 border-t border-soft-border flex items-center justify-end gap-2">
+                <button type="button" onclick="closeAddCustomerModal()" class="px-4 py-2.5 rounded-xl bg-warm-ivory font-bold cursor-pointer">{{ t.products.cancel }}</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-deep-emerald text-pure-white font-black hover:bg-deep-emerald-hover shadow-xs cursor-pointer">{{ t.customers.open_account }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- RECEIVE PAYMENT MODAL -->
+<div id="receive-payment-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-forest-slate/70 backdrop-blur-xs hidden">
+    <div class="bg-pure-white rounded-2xl shadow-2xl max-w-sm w-full p-5 flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-soft-border">
+            <h3 class="font-black text-sm text-forest-slate">{{ t.customers.modal_pay_title }}</h3>
+            <button onclick="closePaymentModal()" class="p-1 rounded-lg text-muted-grey hover:bg-warm-ivory cursor-pointer">✕</button>
+        </div>
+
+        <form action="/api/customers/payment" method="POST" class="space-y-3 pt-3 text-xs">
+            <input type="hidden" id="payment-cust-id" name="customer_id" />
+            
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                <p id="payment-cust-name" class="font-black text-amber-950 text-sm"></p>
+                <p id="payment-cust-balance" class="text-amber-800 font-bold mt-1 text-xs"></p>
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.customers.label_paid_amount }} ({{ t.currency }})</label>
+                <input type="number" step="any" name="amount" required placeholder="0.00" class="w-full p-2.5 rounded-xl border border-soft-border font-black text-deep-emerald text-sm focus:outline-none focus:border-deep-emerald" />
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.customers.label_pay_method }}</label>
+                <select name="payment_method" class="w-full p-2.5 rounded-xl border border-soft-border focus:outline-none font-semibold">
+                    <option value="cash">{{ "नगद (Cash)" if lang == "ne" else "Cash" }}</option>
+                    <option value="fonepay">Fonepay / QR</option>
+                    <option value="bank">{{ "बैंक ट्रान्सफर (Bank)" if lang == "ne" else "Bank Transfer" }}</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.customers.label_notes }}</label>
+                <input type="text" name="notes" placeholder="{{ 'रसिद नं.' if lang == 'ne' else 'Voucher #' }}" class="w-full p-2.5 rounded-xl border border-soft-border focus:outline-none" />
+            </div>
+
+            <div class="pt-3 border-t border-soft-border flex items-center justify-end gap-2">
+                <button type="button" onclick="closePaymentModal()" class="px-4 py-2.5 rounded-xl bg-warm-ivory font-bold cursor-pointer">{{ t.products.cancel }}</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-pure-white font-black hover:bg-emerald-700 shadow-xs cursor-pointer">{{ t.customers.submit_payment }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openAddCustomerModal() {
+        document.getElementById('add-customer-modal').classList.remove('hidden');
+    }
+    function closeAddCustomerModal() {
+        document.getElementById('add-customer-modal').classList.add('hidden');
+    }
+    function openPaymentModal(id, name, balance) {
+        document.getElementById('payment-cust-id').value = id;
+        document.getElementById('payment-cust-name').innerText = name;
+        document.getElementById('payment-cust-balance').innerText = `{{ t.customers.curr_due }} {{ t.currency }} ${balance.toFixed(2)}`;
+        document.getElementById('receive-payment-modal').classList.remove('hidden');
+    }
+    function closePaymentModal() {
+        document.getElementById('receive-payment-modal').classList.add('hidden');
+    }
+</script>
+{% endblock %}

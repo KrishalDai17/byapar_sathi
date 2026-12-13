@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ t.nav.expenses }} — {{ t.expenses.title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="p-4.5 rounded-2xl bg-red-50 border border-red-200 flex-1 max-w-md shadow-2xs">
+            <p class="text-xs font-bold text-red-800">{{ t.expenses.total_expenses }}</p>
+            <h3 class="text-2xl font-black text-red-950 mt-1">{{ t.currency }} {{ "%.2f"|format(total_expense) }}</h3>
+        </div>
+
+        <button onclick="openAddExpenseModal()" class="px-5 py-3 rounded-xl bg-deep-emerald hover:bg-deep-emerald-hover text-pure-white text-xs font-black transition-all shadow-xs cursor-pointer">
+            {{ t.expenses.add_new }}
+        </button>
+    </div>
+
+    <!-- Expenses Table -->
+    <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-soft-border text-[11px] font-black text-muted-grey uppercase">
+                        <th class="py-3 px-3">{{ t.expenses.item_title }}</th>
+                        <th class="py-3 px-3">{{ t.expenses.category }}</th>
+                        <th class="py-3 px-3">{{ t.expenses.amount }}</th>
+                        <th class="py-3 px-3">{{ t.expenses.method }}</th>
+                        <th class="py-3 px-3">{{ t.expenses.date }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-soft-border text-xs">
+                    {% for e in expenses %}
+                    <tr class="hover:bg-warm-ivory/50 transition-colors">
+                        <td class="py-3.5 px-3 font-black text-forest-slate">{{ e.title }}</td>
+                        <td class="py-3.5 px-3">
+                            <span class="px-2.5 py-1 rounded-lg bg-warm-ivory border border-soft-border text-[11px] font-bold shadow-2xs">
+                                {% if e.category == 'rent' %}{{ t.expenses.cat_rent }}
+                                {% elif e.category == 'electricity' %}{{ t.expenses.cat_electricity }}
+                                {% elif e.category == 'tea_food' %}{{ t.expenses.cat_tea_food }}
+                                {% elif e.category == 'transport' %}{{ t.expenses.cat_transport }}
+                                {% elif e.category == 'salary' %}{{ t.expenses.cat_salary }}
+                                {% else %}{{ t.expenses.cat_other }}{% endif %}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-3 font-black text-red-600 text-sm">{{ t.currency }} {{ "%.2f"|format(e.amount) }}</td>
+                        <td class="py-3.5 px-3 text-muted-grey uppercase font-bold text-[11px]">{{ e.payment_method }}</td>
+                        <td class="py-3.5 px-3 text-muted-grey font-medium">{{ e.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- ADD EXPENSE MODAL -->
+<div id="add-expense-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-forest-slate/70 backdrop-blur-xs hidden">
+    <div class="bg-pure-white rounded-2xl shadow-2xl max-w-sm w-full p-5 flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-soft-border">
+            <h3 class="font-black text-sm text-forest-slate">{{ t.expenses.modal_title }}</h3>
+            <button onclick="closeAddExpenseModal()" class="p-1 rounded-lg text-muted-grey hover:bg-warm-ivory cursor-pointer">✕</button>
+        </div>
+
+        <form action="/api/expenses/add" method="POST" class="space-y-3 pt-3 text-xs">
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.expenses.label_title }}</label>
+                <input type="text" name="title" required placeholder="{{ 'चिया तथा खाजा' if lang == 'ne' else 'Office Stationery' }}" class="w-full p-2.5 rounded-xl border border-soft-border focus:outline-none focus:border-deep-emerald font-semibold" />
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.expenses.label_category }}</label>
+                <select name="category" class="w-full p-2.5 rounded-xl border border-soft-border focus:outline-none font-semibold">
+                    <option value="tea_food">{{ t.expenses.cat_tea_food }}</option>
+                    <option value="rent">{{ t.expenses.cat_rent }}</option>
+                    <option value="electricity">{{ t.expenses.cat_electricity }}</option>
+                    <option value="transport">{{ t.expenses.cat_transport }}</option>
+                    <option value="salary">{{ t.expenses.cat_salary }}</option>
+                    <option value="other">{{ t.expenses.cat_other }}</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.expenses.label_amount }} ({{ t.currency }})</label>
+                <input type="number" step="any" name="amount" required placeholder="0.00" class="w-full p-2.5 rounded-xl border border-soft-border font-black text-red-600 focus:outline-none focus:border-deep-emerald" />
+            </div>
+
+            <div>
+                <label class="block font-bold text-forest-slate mb-1">{{ t.expenses.label_method }}</label>
+                <select name="payment_method" class="w-full p-2.5 rounded-xl border border-soft-border focus:outline-none font-semibold">
+                    <option value="cash">{{ "नगद (Cash)" if lang == "ne" else "Cash" }}</option>
+                    <option value="fonepay">Fonepay / QR</option>
+                    <option value="bank">{{ "बैंक (Bank)" if lang == "ne" else "Bank" }}</option>
+                </select>
+            </div>
+
+            <div class="pt-3 border-t border-soft-border flex items-center justify-end gap-2">
+                <button type="button" onclick="closeAddExpenseModal()" class="px-4 py-2.5 rounded-xl bg-warm-ivory font-bold cursor-pointer">{{ t.products.cancel }}</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-deep-emerald text-pure-white font-black hover:bg-deep-emerald-hover shadow-xs cursor-pointer">{{ t.expenses.submit_expense }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openAddExpenseModal() {
+        document.getElementById('add-expense-modal').classList.remove('hidden');
+    }
+    function closeAddExpenseModal() {
+        document.getElementById('add-expense-modal').classList.add('hidden');
+    }
+</script>
+{% endblock %}

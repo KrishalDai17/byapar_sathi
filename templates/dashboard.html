@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ t.nav.dashboard }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+
+    <!-- TOP SUMMARY KPI CARDS -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <!-- Today's Total Sales -->
+        <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-2xs hover:shadow-xs transition-shadow flex items-center justify-between">
+            <div>
+                <p class="text-xs font-bold text-muted-grey uppercase tracking-wider">{{ t.dashboard.today_sales }}</p>
+                <h3 class="text-2xl font-black text-forest-slate mt-1.5">{{ t.currency }} {{ "%.2f"|format(metrics.today_sales) }}</h3>
+                <p class="text-[11px] text-deep-emerald font-bold mt-1">
+                    {{ metrics.today_sales_count }} {{ t.dashboard.today_bills }}
+                </p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-soft-mint text-deep-emerald flex items-center justify-center text-xl shadow-2xs">
+                📈
+            </div>
+        </div>
+
+        <!-- Cash Collected -->
+        <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-2xs hover:shadow-xs transition-shadow flex items-center justify-between">
+            <div>
+                <p class="text-xs font-bold text-muted-grey uppercase tracking-wider">{{ t.dashboard.cash_collected }}</p>
+                <h3 class="text-2xl font-black text-forest-slate mt-1.5">{{ t.currency }} {{ "%.2f"|format(metrics.cash_collected) }}</h3>
+                <p class="text-[11px] text-muted-grey font-medium mt-1">
+                    {{ "नगद तथा Fonepay" if lang == "ne" else "Cash & Digital QR" }}
+                </p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shadow-2xs">
+                💵
+            </div>
+        </div>
+
+        <!-- Total Udharo Pending -->
+        <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-2xs hover:shadow-xs transition-shadow flex items-center justify-between">
+            <div>
+                <p class="text-xs font-bold text-muted-grey uppercase tracking-wider">{{ t.dashboard.total_udharo }}</p>
+                <h3 class="text-2xl font-black text-amber-600 mt-1.5">{{ t.currency }} {{ "%.2f"|format(metrics.total_udharo) }}</h3>
+                <p class="text-[11px] text-muted-grey font-medium mt-1">
+                    {{ metrics.udharo_customer_count }} {{ t.dashboard.customer_count }}
+                </p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shadow-2xs">
+                📒
+            </div>
+        </div>
+
+        <!-- Estimated Gross Profit -->
+        <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-2xs hover:shadow-xs transition-shadow flex items-center justify-between">
+            <div>
+                <p class="text-xs font-bold text-muted-grey uppercase tracking-wider">{{ t.dashboard.gross_profit }}</p>
+                <h3 class="text-2xl font-black text-deep-emerald mt-1.5">{{ t.currency }} {{ "%.2f"|format(metrics.estimated_profit) }}</h3>
+                <p class="text-[11px] text-muted-grey font-medium mt-1">
+                    {{ t.dashboard.profit_subtitle }}
+                </p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-champagne-gold/30 text-forest-slate flex items-center justify-center text-xl shadow-2xs">
+                ✨
+            </div>
+        </div>
+    </div>
+
+    <!-- LOW STOCK WARNING ALERT -->
+    {% if low_stock_items %}
+    <div class="p-4.5 rounded-2xl bg-red-50 border border-red-200 shadow-2xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-red-100 text-red-600 flex items-center justify-center font-bold text-base shadow-2xs">⚠️</span>
+                <div>
+                    <h4 class="text-xs sm:text-sm font-black text-red-950">{{ t.dashboard.low_stock_alert }} ({{ low_stock_items|length }})</h4>
+                    <p class="text-xs text-red-800">{{ t.dashboard.low_stock_desc }}</p>
+                </div>
+            </div>
+            <a href="/app/inventory" class="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-pure-white text-xs font-black transition-colors shrink-0 text-center shadow-xs">
+                {{ t.dashboard.view_stock }}
+            </a>
+        </div>
+        <div class="mt-3 flex flex-wrap gap-2">
+            {% for item in low_stock_items %}
+            {% set item_name = item.name_ne if lang == 'ne' else item.name %}
+            {% set item_unit = format_unit(item.unit) %}
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-pure-white border border-red-200 text-xs font-bold text-red-900 shadow-2xs">
+                <span>{{ item_name }}</span>
+                <span class="text-red-600 font-extrabold">({{ item.stock_quantity }} {{ item_unit }} {{ t.dashboard.remaining }})</span>
+            </span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- RECENT SALES TRANSACTIONS & QUICK ACTIONS -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Recent Sales Table (2 Cols) -->
+        <div class="lg:col-span-2 p-5 rounded-2xl bg-pure-white border border-soft-border shadow-xs">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm sm:text-base font-black text-forest-slate">{{ t.dashboard.recent_sales }}</h3>
+                <a href="/app/pos" class="text-xs font-black text-deep-emerald hover:underline">{{ t.dashboard.view_all_sales }}</a>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-soft-border text-[11px] font-black text-muted-grey uppercase">
+                            <th class="py-3 px-3">{{ t.dashboard.invoice }}</th>
+                            <th class="py-3 px-3">{{ t.dashboard.customer }}</th>
+                            <th class="py-3 px-3">{{ t.dashboard.amount }}</th>
+                            <th class="py-3 px-3">{{ t.dashboard.payment }}</th>
+                            <th class="py-3 px-3">{{ t.dashboard.time }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-soft-border text-xs">
+                        {% for sale in recent_sales %}
+                        <tr class="hover:bg-warm-ivory/50 transition-colors">
+                            <td class="py-3 px-3 font-mono font-bold text-forest-slate">{{ sale.invoice_number }}</td>
+                            <td class="py-3 px-3 font-semibold">{{ sale.customer_name }}</td>
+                            <td class="py-3 px-3 font-black text-deep-emerald">{{ t.currency }} {{ "%.2f"|format(sale.total_amount) }}</td>
+                            <td class="py-3 px-3">
+                                {% if sale.payment_method == 'cash' %}
+                                <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black">{{ "नगद" if lang == "ne" else "Cash" }}</span>
+                                {% elif sale.payment_method == 'fonepay' %}
+                                <span class="px-2.5 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[10px] font-black">Fonepay</span>
+                                {% elif sale.payment_method == 'udharo' %}
+                                <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-black">{{ "उधारो" if lang == "ne" else "Credit" }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-3 px-3 text-muted-grey text-[11px] font-medium">{{ sale.created_at.strftime('%H:%M') }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="py-8 text-center text-muted-grey font-medium">{{ t.dashboard.no_sales }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Quick Store Shortucts & Actions (1 Col) -->
+        <div class="space-y-4">
+            <div class="p-5 rounded-2xl bg-pure-white border border-soft-border shadow-xs">
+                <h3 class="text-sm font-black text-forest-slate mb-3.5">{{ t.dashboard.quick_actions }}</h3>
+                <div class="space-y-2">
+                    <a href="/app/pos" class="flex items-center justify-between p-3 rounded-xl bg-champagne-gold/25 hover:bg-champagne-gold/40 border border-champagne-gold/50 text-forest-slate transition-all group shadow-2xs">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-champagne-gold text-forest-slate flex items-center justify-center font-bold text-sm shadow-2xs">🛒</span>
+                            <span class="text-xs font-black">{{ t.dashboard.quick_sale }}</span>
+                        </div>
+                        <span class="text-xs font-black px-1.5 py-0.5 rounded bg-pure-white/80 border border-champagne-gold/60">F2</span>
+                    </a>
+
+                    <a href="/app/products" class="flex items-center justify-between p-3 rounded-xl bg-warm-ivory hover:bg-soft-mint/70 border border-soft-border text-forest-slate transition-all shadow-2xs">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-deep-emerald text-pure-white flex items-center justify-center font-bold text-sm shadow-2xs">📦</span>
+                            <span class="text-xs font-bold">{{ t.dashboard.add_product }}</span>
+                        </div>
+                        <span class="text-xs text-muted-grey font-black">→</span>
+                    </a>
+
+                    <a href="/app/customers" class="flex items-center justify-between p-3 rounded-xl bg-warm-ivory hover:bg-soft-mint/70 border border-soft-border text-forest-slate transition-all shadow-2xs">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-amber-500 text-pure-white flex items-center justify-center font-bold text-sm shadow-2xs">👥</span>
+                            <span class="text-xs font-bold">{{ t.dashboard.receive_payment }}</span>
+                        </div>
+                        <span class="text-xs text-muted-grey font-black">→</span>
+                    </a>
+
+                    <a href="/app/expenses" class="flex items-center justify-between p-3 rounded-xl bg-warm-ivory hover:bg-soft-mint/70 border border-soft-border text-forest-slate transition-all shadow-2xs">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-slate-700 text-pure-white flex items-center justify-center font-bold text-sm shadow-2xs">💲</span>
+                            <span class="text-xs font-bold">{{ t.dashboard.record_expense }}</span>
+                        </div>
+                        <span class="text-xs text-muted-grey font-black">→</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Store Info Tip Card -->
+            <div class="p-4 rounded-2xl bg-soft-mint/60 border border-soft-border shadow-2xs">
+                <p class="text-xs font-black text-deep-emerald">{{ t.dashboard.tip_title }}</p>
+                <p class="text-xs text-forest-slate mt-1 leading-relaxed">
+                    {{ t.dashboard.tip_desc }}
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

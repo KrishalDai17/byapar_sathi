@@ -1,0 +1,60 @@
+/* Pasal Sathi (पसल साथी) Master Brand Styling */
+:root {
+  --color-warm-ivory: #F8F6F0;
+  --color-pure-white: #FFFFFF;
+  --color-deep-emerald: #087F5B;
+  --color-deep-emerald-hover: #076b4d;
+  --color-forest-slate: #17352B;
+  --color-soft-mint: #DDF3E7;
+  --color-champagne-gold: #D9B978;
+  --color-champagne-gold-hover: #c9a765;
+  --color-muted-grey: #66766C;
+  --color-soft-border: #E4E6DF;
+}
+
+body {
+  background-color: var(--color-warm-ivory);
+  color: var(--color-forest-slate);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-warm-ivory);
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-muted-grey);
+}
+
+/* Print Styling for 58mm & 80mm Thermal Receipts */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-receipt, #printable-receipt * {
+    visibility: visible;
+  }
+  #printable-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 78mm;
+    margin: 0;
+    padding: 2mm;
+    font-size: 11px;
+    font-family: monospace;
+    background: #ffffff;
+    color: #000000;
+  }
+}
