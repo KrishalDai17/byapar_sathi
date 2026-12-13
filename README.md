@@ -1,46 +1,111 @@
-# पसल साथी (Pasal Sathi) — Python Retail Management & POS
+# Pasal Sathi (पसल साथी) — Retail Business Management & POS
 
-**Tagline:** तपाईंको पसल, तपाईंको हिसाब, तपाईंको साथी।  
-**Tech Stack:** Python 3.13, FastAPI, SQLite3 (`pasal_sathi.db`), Jinja2, Tailwind CSS (8-color palette), Alpine/Vanilla JS.
+**Tagline:** *Your shop, your accounts, your reliable partner.* (`तपाईंको पसल, तपाईंको हिसाब, तपाईंको साथी।`)
 
----
-
-## मुख्य विशेषताहरू (Core Features)
-
-1. **ल्यापटपमा सफ्टवेयर अनुभव (Desktop Software Experience):**
-   * बायाँ पट्टि स्थायी **Left Sidebar** (१० वटा मोड्युलहरू)।
-   * किबोर्ड सर्टकटहरू:
-     * `F2` — बारकोड / सामान खोज्ने
-     * `F4` — नगद भुक्तानी (Cash)
-     * `F8` — Fonepay / QR भुक्तानी
-     * `F9` — उधारो खाता (Udharo Credit)
-     * `Esc` — कार्ट खाली गर्ने वा मोडल बन्द गर्ने
-
-2. **मोबाइलमा एप अनुभव (Mobile App / PWA Experience):**
-   * मोबाइल स्क्रिनमा सजिलो स्लाइड-आउट मेनु (Drawer)।
-   * कुनै पनि फोन वा ट्याब्लेटबाट ब्राउजरमा खोलेर **"Add to Home Screen"** गर्दा पूर्ण एप जसरी चल्छ।
-   * पसलको स्थानीय Wi-Fi नेटवर्क मार्फत काउन्टर ल्यापटपसँग सोझै जोडिन्छ।
-
-3. **१००% अफलाइन सञ्चालन (100% Offline SQLite):**
-   * डाटाबेस फाइल `pasal_sathi.db` मा सुरक्षित हुन्छ।
-   * इन्टरनेट नहुँदा पनि बिलिङ, स्टक, र ग्राहक खाता रोकिँदैन।
-   * १-क्लिकमा सम्पूर्ण डाटाबेस ब्याकअप डाउनलोड गर्न सकिन्छ।
-
-4. **परीक्षण (डेमो) डाटा र १-क्लिक क्लियर:**
-   * सुरुमा नेपाली किराना पसलका १० वटा सामान, ४ जना ग्राहक (उधारो खाता सहित), र दैनिक खर्चहरू राखिएका छन्।
-   * पसल सुरु गर्दा साइडबार वा सेटिङको **"डेमो डाटा हटाउनुहोस् (Clear Demo Data)"** बटन थिचेर सबै नमुना डाटा सफा गर्न सकिन्छ।
+Pasal Sathi is a fast, offline-first retail management and Point of Sale (POS) web application built with **Python**, **FastAPI**, and **SQLite**. It runs as desktop-style software on a laptop/PC and as an installable Progressive Web App (PWA) on mobile phones or tablets over the same local Wi-Fi network.
 
 ---
 
-## कसरी चलाउने? (How to Run)
+## Tech Stack
 
-### १. सजिलो तरिका (One-Click Runner):
-फोल्डरमा भएको **`run.bat`** फाइलमा डबल-क्लिक गर्नुहोस्।
+- **Backend:** Python 3.13, FastAPI, Uvicorn
+- **Database:** SQLite3 (`pasal_sathi.db` with WAL mode & foreign keys) via SQLModel / SQLAlchemy
+- **Frontend:** Jinja2 Templates, Tailwind CSS, Vanilla JavaScript
+- **Testing:** Pytest + FastAPI `TestClient` (using an isolated temporary database)
 
-### २. टर्मिनलबाट चलाउने तरिका:
-```bash
-.\.venv\Scripts\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+---
+
+## Core Features
+
+1. **Desktop & Mobile Ready (Hybrid Layout)**
+   - **Laptop / PC:** Docked left sidebar with 10 modules, keyboard-driven POS checkout, and 58mm/80mm thermal receipt printing.
+   - **Mobile / Tablet (PWA):** Responsive mobile slide-out drawer and touch-friendly UI accessible over local Wi-Fi, with `Add to Home Screen` support (`static/manifest.json`).
+
+2. **Full Bilingual Support (English & Nepali)**
+   - Switch seamlessly between **English** and **नेपाली** from the sidebar language toggle.
+   - Selected language persists across pages via browser cookie (`pref_lang`).
+   - Translates navigation, dashboards, forms, units, currency (`Rs.` / `रु.`), and printable thermal receipts.
+
+3. **Fast POS Counter & Keyboard Shortcuts**
+   - Search by product name, auto-generated product number (`PRD-0001`), or barcode.
+   - Supports **Cash**, **Fonepay / QR**, and **Credit (Udharo)** sales, plus automatic change-due calculation.
+   - Hotkeys:
+     - `F2` — Focus search / barcode input
+     - `F4` — Select Cash payment
+     - `F8` — Select Fonepay / QR payment
+     - `F9` — Select Credit (Udharo) payment
+     - `Esc` — Close receipt modal or clear cart
+
+4. **Simple Product & Inventory Management**
+   - Streamlined product registration without mandatory category setup.
+   - Automatically generates a sequential **Product Number** (`PRD-0001`, `PRD-0002`, ...) for every product added.
+   - **Optional Barcode:** Products without barcodes can be saved and sold immediately.
+   - **Safe Product Deletion:** Unused products are permanently deleted; products linked to historical sales are safely archived so past receipts and profit reports stay accurate.
+   - Real-time stock valuation, adjustment logs, and low-stock warning alerts.
+
+5. **Customers (Udharo), Purchases, Expenses & Reports**
+   - Customer credit ledger with credit limits and partial/full payment collection.
+   - Supplier purchase tracking and daily shop expense logging.
+   - Profit & Loss (P&L) summary and one-click CSV exports for sales and inventory.
+
+6. **100% Offline Data Ownership & Demo Data Controls**
+   - All data lives locally in `pasal_sathi.db` — works reliably without internet.
+   - **1-Click Database Backup:** Download the complete `.db` file anytime from **Data & Backup**.
+   - **Demo Data Controls:** Preloaded sample grocery items, customers, sales, and expenses can be wiped with **Clear Demo Data** without deleting real records you added, or reset everything from scratch with **Reset All Business Data**.
+
+---
+
+## Project Structure
+
+```text
+Byapar_Sathi/
+├── main.py                 # FastAPI app, web views, and REST API endpoints
+├── models.py               # SQLModel database tables (Shop, Product, Customer, Sale, etc.)
+├── database.py             # SQLite engine, WAL mode, and session dependency
+├── demo_data.py            # Demo seed data, clear demo data, and full reset logic
+├── i18n.py                 # English and Nepali translation dictionaries
+├── test_app.py             # Pytest suite with isolated temporary database
+├── requirements.txt        # Python dependencies
+├── run.bat                 # Windows one-click server launcher
+├── static/
+│   ├── css/theme.css       # Custom theme variables and thermal receipt print rules
+│   ├── js/pos.js           # POS cart, hotkeys, checkout, and receipt renderer
+│   └── manifest.json       # PWA manifest for mobile installation
+└── templates/              # Jinja2 HTML templates (base, dashboard, pos, products, etc.)
 ```
 
-* **ल्यापटपमा खोल्न:** `http://localhost:8000`
-* **मोबाइलमा खोल्न:** `http://<your-laptop-ip>:8000`
+---
+
+## Getting Started
+
+### 1. Setup Virtual Environment & Install Dependencies
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\pip.exe install -r requirements.txt
+```
+
+### 2. Run the Application
+
+**Option A — One-Click Launcher (Windows):**  
+Double-click `run.bat` in the project folder.
+
+**Option B — Terminal:**
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8001
+```
+
+### 3. Open in Browser
+
+- **On Laptop / PC:** `http://localhost:8001`
+- **On Mobile / Tablet (same Wi-Fi):** `http://<your-laptop-ip>:8001` (find your IPv4 address using `ipconfig`)
+
+---
+
+## Running Tests
+
+Install `pytest` and `httpx` (if not already installed) and run the isolated test suite:
+
+```powershell
+.\.venv\Scripts\pytest.exe test_app.py -v
+```
